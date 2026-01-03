@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Odatlar Planeri | Kirish</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e2a3a 0%, #2d3e50 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 20px;
+        }
+        .container { width: 100%; max-width: 400px; }
+        .login-box {
+            background: rgba(30, 42, 58, 0.95); padding: 30px; border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 165, 0, 0.1);
+        }
+        h2 { text-align: center; color: #ffa500; margin-bottom: 20px; }
+        .input-group { position: relative; margin-bottom: 15px; }
+        .input-group input {
+            width: 100%; padding: 12px 15px; background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; color: #fff; outline: none;
+        }
+        .login-btn {
+            width: 100%; padding: 12px; background: linear-gradient(90deg, #ffa500, #ff8c00);
+            border: none; border-radius: 8px; color: #fff; font-weight: 600; cursor: pointer;
+        }
+        .signup-link, .forgot-link { text-align: center; margin-top: 15px; font-size: 13px; color: #ccc; }
+        .signup-link a, .forgot-link a { color: #ffa500; text-decoration: none; font-weight: 600; cursor: pointer; }
+        
+        /* Help Section */
+        .help-section { margin-top: 30px; text-align: center; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 20px; }
+        .help-btn { display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 136, 204, 0.2); color: #0088cc; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; border: 1px solid rgba(0, 136, 204, 0.3); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: #1e2a3a; padding: 30px; border-radius: 15px; text-align: center; max-width: 350px; border: 1px solid #ffa500; }
+        .code-display { background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px; margin: 15px 0; font-size: 24px; letter-spacing: 5px; color: #ffa500; font-weight: bold; border: 1px dashed #ffa500; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="login-box" id="loginBox">
+            <h2>Kirish</h2>
+            <form id="loginForm">
+                <div class="input-group"><input type="text" id="username" placeholder="Foydalanuvchi nomi" required></div>
+                <div class="input-group"><input type="password" id="password" placeholder="Parol" required></div>
+                <button type="submit" class="login-btn">Kirish</button>
+                <div class="forgot-link"><a id="forgotBtn">Parolni unutdingizmi?</a></div>
+                <div class="signup-link">Hisobingiz yo'qmi? <a href="#" id="registerLink">Ro'yxatdan o'tish</a></div>
+            </form>
+        </div>
+
+        <div class="login-box" id="registerBox" style="display: none;">
+            <h2>Ro'yxatdan o'tish</h2>
+            <form id="registerForm">
+                <div class="input-group"><input type="text" id="regUsername" placeholder="Foydalanuvchi nomi" required></div>
+                <div class="input-group"><input type="text" id="regTgUsername" placeholder="Telegram @username" required></div>
+                <div class="input-group"><input type="password" id="regPassword" placeholder="Parol" required minlength="6"></div>
+                <button type="submit" class="login-btn">Ro'yxatdan o'tish</button>
+                <div class="signup-link"><a href="#" id="loginLink">Orqaga qaytish</a></div>
+            </form>
+        </div>
+
+        <div class="login-box" id="resetBox" style="display: none;">
+            <h2>Yangi Parol</h2>
+            <form id="resetForm">
+                <div class="input-group"><input type="password" id="newPassword" placeholder="Yangi parol" required minlength="6"></div>
+                <div class="input-group"><input type="password" id="confirmNewPassword" placeholder="Tasdiqlash" required minlength="6"></div>
+                <button type="submit" class="login-btn">Saqlash</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="help-section">
+        <a href="https://t.me/XabarSms_bot" target="_blank" class="help-btn"><i class="fab fa-telegram-plane"></i> @XabarSms_bot</a>
+    </div>
+
+    <div class="modal" id="waitModal">
+        <div class="modal-content">
+            <h3 id="modalTitle" style="color: #ffa500;">Kutilmoqda</h3>
+            <div class="code-display" id="displayCode">------</div>
+            <p style="color: #ffa500; font-size: 13px;">Admin tasdiqlashini kuting...</p>
+        </div>
+    </div>
+
+    <script>
+        const TELEGRAM_BOT_TOKEN = '8263079216:AAGU5_k1rKB44EoEaC1dHwPBxby0mi107Vw';
+        const TELEGRAM_CHAT_ID = '5256241453';
+        let currentCode = '';
+
+        // Sahifa yuklanganda saqlangan ma'lumotlarni tekshirish
+        window.onload = () => {
+            const saved = JSON.parse(localStorage.getItem('userData'));
+            if (saved && saved.username) {
+                document.getElementById('username').value = saved.username;
+                document.getElementById('password').value = saved.password;
+            }
+        };
+
+        const showBox = (id) => {
+            document.querySelectorAll('.login-box').forEach(b => b.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+        };
+
+        document.getElementById('registerLink').onclick = () => showBox('registerBox');
+        document.getElementById('loginLink').onclick = () => showBox('loginBox');
+
+        // RO'YXATDAN O'TISH
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('regUsername').value.trim();
+            const pass = document.getElementById('regPassword').value;
+            const tg = document.getElementById('regTgUsername').value;
+
+            // Mavjudligini tekshirish
+            const existingUser = JSON.parse(localStorage.getItem('userData'));
+            if (existingUser && existingUser.username === user) {
+                alert("❌ Bu login band! Iltimos, boshqa nom kiriting.");
+                return;
+            }
+
+            currentCode = "REG-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+            const tempUser = { username: user, password: pass, telegram: tg };
+            
+            await sendToTg(`🚀 **YANGI RO'YXAT**\n👤 User: ${user}\n🔑 Kod: ${currentCode}`, currentCode);
+            document.getElementById('displayCode').textContent = currentCode;
+            document.getElementById('waitModal').style.display = 'flex';
+            
+            startPolling(currentCode, 'reg', tempUser);
+        };
+
+        function startPolling(code, type, tempUser) {
+            const interval = setInterval(async () => {
+                const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates`);
+                const data = await res.json();
+                if (data.ok) {
+                    const updates = data.result;
+                    for (let i = updates.length - 1; i >= 0; i--) {
+                        const cb = updates[i].callback_query;
+                        if (cb && cb.data.includes(code)) {
+                            clearInterval(interval);
+                            document.getElementById('waitModal').style.display = 'none';
+                            if (cb.data.startsWith('approve')) {
+                                // ADMIN TASDIQLASA SAQLASH
+                                localStorage.setItem('userData', JSON.stringify(tempUser));
+                                localStorage.setItem('isVerified', 'true');
+                                alert("✅ Tasdiqlandi! Ma'lumotlaringiz saqlandi.");
+                                location.reload(); // Sahifani yangilab, inputlarni to'ldirish
+                            } else {
+                                alert("❌ Admin rad etdi.");
+                            }
+                            return;
+                        }
+                    }
+                }
+            }, 3000);
+        }
+
+        async function sendToTg(text, code) {
+            const kb = { inline_keyboard: [[
+                { text: "✅ Tasdiqlash", callback_data: `approve_${code}` },
+                { text: "❌ Rad etish", callback_data: `reject_${code}` }
+            ]]};
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: text, parse_mode: 'Markdown', reply_markup: kb })
+            });
+        }
+
+        // KIRISH
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value;
+            const saved = JSON.parse(localStorage.getItem('userData'));
+
+            if (saved && saved.username === u && saved.password === p && localStorage.getItem('isVerified') === 'true') {
+                window.location.href = "dash.html";
+            } else {
+                alert("Login yoki parol xato, yoki profil tasdiqlanmagan!");
+            }
+        };
+
+        // PAROL TIKLASH (O'zgarishsiz)
+        document.getElementById('forgotBtn').onclick = async () => {
+            const user = prompt("Loginni kiriting:");
+            const saved = JSON.parse(localStorage.getItem('userData'));
+            if (!saved || saved.username !== user) { alert("Foydalanuvchi topilmadi!"); return; }
+            currentCode = "RST-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+            await sendToTg(`⚠️ **PAROL TIKLASH**\n👤 User: ${user}\n🔑 Kod: ${currentCode}`, currentCode);
+            document.getElementById('waitModal').style.display = 'flex';
+            startPolling(currentCode, 'reset', saved);
+        };
+
+        document.getElementById('resetForm').onsubmit = (e) => {
+            e.preventDefault();
+            const n1 = document.getElementById('newPassword').value;
+            const n2 = document.getElementById('confirmNewPassword').value;
+            if (n1 !== n2) { alert("Mos kelmadi!"); return; }
+            const data = JSON.parse(localStorage.getItem('userData'));
+            data.password = n1;
+            localStorage.setItem('userData', JSON.stringify(data));
+            alert("✅ Yangi parol saqlandi!");
+            location.reload();
+        };
+    </script>
+</body>
+</html>
